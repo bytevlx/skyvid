@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>PeerJS 8-Digit Video Call</title>
+  <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
+  <style>
+    body { font-family: Arial; background:#111; color:white; padding:20px; }
+    input, button { padding:6px; margin:4px; }
+    video { width:300px; background:black; margin:6px; }
+  </style>
+</head>
+<body>
+
+<h2>ByteVLX Skype – Video Call</h2>
+
+<p>Your ID: <span id="myid">...</span></p>
+<button onclick="copyID()">Copy ID</button>
+
+<br><br>
+
+<input id="otherId" placeholder="Friend's 8-digit ID">
+<button onclick="callUser()">Call</button>
+
+<h3>Local Video</h3>
+<video id="localVideo" autoplay muted></video>
+
+<h3>Remote Video</h3>
+<video id="remoteVideo" autoplay></video>
+
+<script>
+// Generate a dynamic 8-digit numeric ID
+function generateID() {
+  return Math.floor(10000000 + Math.random() * 90000000).toString();
+}
+
+let myID = generateID();
+
+// Create PeerJS instance with our dynamic ID
+let peer = new Peer(myID);
+
+let localStream;
+
+// Display our ID when PeerJS connects
+peer.on("open", id => {
+  document.getElementById("myid").textContent = id;
+});
+
+// Handle incoming calls
+peer.on("call", call => {
+  navigator.mediaDevices.getUserMedia({ video: true, audio: true })
+    .then(stream => {
+      localStream = stream;
+      document.getElementById("localVideo").srcObject = stream;
+
+      call.answer(stream);
+
+      call.on("stream", remoteStream => {
+        document.getElementById("remoteVideo").srcObject = remoteStream;
+      });
+    });
+});
+
+// Call another peer
+function callUser() {
+  let id = document.getElementById("otherId").value.trim();
+  if (!id) return;
+
+  navigator.mediaDevices.getUserMedia({ video: true, audio: true })
+    .then(stream => {
+      localStream = stream;
+      document.getElementById("localVideo").srcObject = stream;
+
+      let call = peer.call(id, stream);
+
+      call.on("stream", remoteStream => {
+        document.getElementById("remoteVideo").srcObject = remoteStream;
+      });
+    });
+}
+
+// Copy your ID
+function copyID() {
+  navigator.clipboard.writeText(myID);
+  alert("Copied: " + myID);
+}
+</script>
+
+</body>
+</html>
